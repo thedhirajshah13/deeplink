@@ -77,9 +77,9 @@ export default async function RedirectPage({ params }: Props) {
   await recordClick(slug, geoData);
 
   const userAgent = headersList.get('user-agent') || '';
-  const { isBot } = getBrowserInfo(userAgent);
+  const { isBot, isInAppBrowser } = getBrowserInfo(userAgent);
 
-  if (isBot) {
+  if (isBot || !isInAppBrowser) {
     redirect(link.url);
   }
 

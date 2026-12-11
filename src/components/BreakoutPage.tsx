@@ -30,11 +30,33 @@ export default function BreakoutPage({ destinationUrl }: BreakoutPageProps) {
   };
 
 
+  const getSystemBrowserUrl = () => {
+    const userAgent = navigator.userAgent || navigator.vendor || (window as any).opera || '';
+    const isAndroid = /android/i.test(userAgent);
+    const isIOS =
+      /iPad|iPhone|iPod/.test(userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isInstagram = /Instagram/i.test(userAgent);
+
+    if (isAndroid) {
+      const scheme = destinationUrl.startsWith('http://') ? 'http' : 'https';
+      const urlPart = destinationUrl.replace(/^https?:\/\//, '');
+      return `intent://${urlPart}#Intent;scheme=${scheme};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent(destinationUrl)};end`;
+    }
+
+    if (isIOS) {
+      if (isInstagram) {
+        return `instagram://extbrowser/?url=${encodeURIComponent(destinationUrl)}`;
+      }
+      const urlPart = destinationUrl.replace(/^https?:\/\//, '');
+      return `x-safari-https://${urlPart}`;
+    }
+
+    return destinationUrl;
+  };
+
   // android breakout jugaad
-  const handleAndroidBreakout = (destinationUrl: string) => {
-    const urlPart = destinationUrl.replace(/^https?:\/\//, '');
-    const intentUrl = `intent://${urlPart}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
-    
+  const handleAndroidBreakout = (intentUrl: string) => {
     // Create a temporary hidden link and 'click' it
     const anchor = document.createElement('a');
     anchor.href = intentUrl;
@@ -42,35 +64,23 @@ export default function BreakoutPage({ destinationUrl }: BreakoutPageProps) {
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
-};
+  };
 
   const handleOpenSystemBrowser = () => {
     setIsRedirecting(true);
-    const userAgent = navigator.userAgent || navigator.vendor || (window as any).opera;
+    const userAgent = navigator.userAgent || navigator.vendor || (window as any).opera || '';
     const isAndroid = /android/i.test(userAgent);
-    const isIOS = /iPad|iPhone|iPod/.test(userAgent) && !(window as any).MSStream;
+    const isIOS =
+      /iPad|iPhone|iPod/.test(userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
     try {
+      const targetUrl = getSystemBrowserUrl();
       if (isAndroid) {
-        console.log("it is android")
-        const urlPart = destinationUrl.replace(/^https?:\/\//, '');
-        const intentUrl = `intent://${urlPart}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
-        // const intentUrl = `intent://${urlPart}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.android.chrome;end`;
-        // window.location.href = intentUrl;
-        // const chromeUrl = `googlechrome://${destinationUrl.replace(/^https?:\/\//, '')}`;
-        // window.location.href = chromeUrl;
-        handleAndroidBreakout(destinationUrl)
-
+        handleAndroidBreakout(targetUrl);
       } else if (isIOS) {
-        console.log("it is IOS")
-        const urlPart = destinationUrl.replace(/^https?:\/\//, '');
-        // const chromeUrl = destinationUrl.replace(/^https/, 'googlechromes').replace(/^http/, 'googlechrome');
-        window.location.href = `x-safari-https://${urlPart}`;
-        // window.location.href = destinationUrl;
+        window.location.href = targetUrl;
       } else {
-        console.log("no android or IOS found , Opening generic")
-        // window.open(destinationUrl, '_blank');  -----> to open in new tab , but we are not doing that here
-        // window.location.href = destinationUrl;
         window.open(destinationUrl, '_self');
       }
     } catch (e) {
